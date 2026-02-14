@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 
-const razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+// Initialize Razorpay lazily or inside the handler to avoid build-time errors
+// when environment variables might be missing (e.g. during Vercel build)
+const getRazorpay = () => {
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+        throw new Error('RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be defined');
+    }
+    return new Razorpay({
+        key_id: process.env.RAZORPAY_KEY_ID,
+        key_secret: process.env.RAZORPAY_KEY_SECRET,
+    });
+};
 
 export async function POST(request) {
     try {
@@ -15,6 +22,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
         }
 
+        const razorpay = getRazorpay();
         const order = await razorpay.orders.create({
             amount: amount * 100, // Razorpay expects paise
             currency: 'INR',
